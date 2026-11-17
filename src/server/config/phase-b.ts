@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Phase B (host card payments & escrow ledger) feature flag.
+ * Phase B (host card payments & ledger) feature flag.
  * Default is false (dormant). Enabled only when PHASE_B_ENABLED is explicitly "true"
  * and written owner sign-off has been confirmed.
  */

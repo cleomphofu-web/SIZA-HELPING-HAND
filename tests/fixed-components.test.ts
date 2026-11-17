@@ -129,7 +129,7 @@ describe("Fixed Components - Task 2 Verifications", () => {
             status: "approved",
             suburbs: ["Rosebank", "Sandton"],
             services: ["home"],
-            jobTitle: "Home Cleaner",
+            jobTitle: "Home Helper",
             bio: "Experienced helper",
             subscriptionStatus: "active",
             subscriptionPaidUntil: new Date(Date.now() + 10 * 86400000).toISOString(),
