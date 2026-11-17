@@ -94,11 +94,13 @@ export function HelperHomeDashboard({
   const [gpsDetected, setGpsDetected] = useState<boolean>(false);
 
   // Live offers state with Realtime synchronization
+  const [prevOffers, setPrevOffers] = useState<HelperOfferSummary[]>(offers);
   const [liveOffers, setLiveOffers] = useState<HelperOfferSummary[]>(offers);
 
-  useEffect(() => {
+  if (offers !== prevOffers) {
+    setPrevOffers(offers);
     setLiveOffers(offers);
-  }, [offers]);
+  }
 
   // Realtime WebSocket listener on open jobs / assignments
   useEffect(() => {

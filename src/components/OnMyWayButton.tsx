@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navigation, MessageCircle, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 import { t } from "@/content/t";
 import { FlowButton } from "@/components/ui/flow-button";
@@ -18,19 +18,21 @@ export function OnMyWayButton({ bookingId, startAt }: OnMyWayButtonProps) {
   const [reportedEta, setReportedEta] = useState<number>(30);
   const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
-
-  // Check if job start is within 3 hours
-  const isEligibleTime = () => {
-    if (!startAt) return true; // If unknown, allow helper to decide
+  const [eligible, setEligible] = useState<boolean>(() => {
+    if (!startAt) return true;
     const startTime = new Date(startAt).getTime();
-    const now = Date.now();
-    const diffMs = startTime - now;
-    const diffHours = diffMs / (1000 * 60 * 60);
-    // Allow notifying if within 3 hours before start time or already past start time
-    return diffHours <= 3;
-  };
+    return (startTime - Date.now()) / (1000 * 60 * 60) <= 3;
+  });
 
-  const eligible = isEligibleTime();
+  useEffect(() => {
+    if (!startAt) return;
+    const interval = setInterval(() => {
+      const startTime = new Date(startAt).getTime();
+      const diffHours = (startTime - Date.now()) / (1000 * 60 * 60);
+      setEligible(diffHours <= 3);
+    }, 60_000);
+    return () => clearInterval(interval);
+  }, [startAt]);
 
   async function handleClick() {
     if (status === "loading") return;
@@ -104,7 +106,7 @@ export function OnMyWayButton({ bookingId, startAt }: OnMyWayButtonProps) {
           <span>Scheduled for {formattedDate}</span>
         </div>
         <p className="text-[11px] text-neutral-400 leading-relaxed">
-          The "On My Way" departure alert unlocks 3 hours before your scheduled arrival time so your host receives an accurate ETA.
+          The &quot;On My Way&quot; departure alert unlocks 3 hours before your scheduled arrival time so your host receives an accurate ETA.
         </p>
       </div>
     );

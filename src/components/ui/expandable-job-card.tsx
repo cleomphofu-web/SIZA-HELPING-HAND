@@ -81,13 +81,11 @@ export function ExpandableJobFeed({
   const router = useRouter();
   const [, startTransition] = useTransition();
 
-  // Reset checked requirements when active card changes
-  useEffect(() => {
-    if (active) {
-      setCheckedRequirements({});
-      setErrorMessage(null);
-    }
-  }, [active]);
+  const handleOpenCard = (offer: HelperOfferSummary) => {
+    setActive(offer);
+    setCheckedRequirements({});
+    setErrorMessage(null);
+  };
 
   // Escape key & body overflow lock
   useEffect(() => {
@@ -675,7 +673,7 @@ export function ExpandableJobFeed({
             <motion.div
               layoutId={`card-${offer.id}-${offer.slot}-${id}`}
               key={`${offer.id}-${offer.slot}`}
-              onClick={() => setActive(offer)}
+              onClick={() => handleOpenCard(offer)}
               className="group p-4 sm:p-5 rounded-2xl bg-white border border-neutral-200/90 hover:border-black/40 hover:shadow-md transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
             >
               <div className="flex items-start sm:items-center gap-3.5 min-w-0">

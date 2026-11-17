@@ -50,18 +50,6 @@ export function NotificationBell({ initialUnreadCount = 0, userId }: Props) {
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
 
-  const refreshUnread = useCallback(async () => {
-    try {
-      const res = await fetch("/api/notifications", { credentials: "same-origin" });
-      if (!res.ok) return;
-      const json = await res.json() as { notifications: Notification[]; unreadCount: number };
-      setNotifications(json.notifications);
-      setUnreadCount(json.unreadCount);
-    } catch {
-      // background polling error - ignore
-    }
-  }, []);
-
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -77,11 +65,6 @@ export function NotificationBell({ initialUnreadCount = 0, userId }: Props) {
       setLoading(false);
     }
   }, []);
-
-  // Initial fetch on mount (Zero polling: no setInterval)
-  useEffect(() => {
-    void refreshUnread();
-  }, [refreshUnread]);
 
   // Realtime subscription for live notification events
   useEffect(() => {
