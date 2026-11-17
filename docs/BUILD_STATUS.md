@@ -1,7 +1,34 @@
 # SIZA build status
 
-**Active stage:** Phase A complete; Stage 5 Hardening & Pilot Gates ready  
-**Active milestone:** All Phase A stages (Stage 0 through Stage 4, and Stage 5 verification documents) are fully implemented, tested, and passing. Stage 4.2 email outbox event-wiring is connected across helper approval/decline, host booking request, helper job assignment, check-in code issue, and expiry. Stage 4.3 subscription marking and automated 7-day plan reminder queries with in-app alerts are active. Stage 4.4 scheduled endpoints (`POST /api/jobs/retention`, `POST /api/jobs/email-outbox`, `POST /api/jobs/subscription-reminders`) are implemented behind timing-safe bearer secrets. Stage 5.1 threat model (`docs/threat-model.md`), Stage 5.2 deployment checklist (`docs/deploy-checklist.md`), and Stage 5.3 pilot measurement framework (`docs/pilot-metrics.md`) are documented. Phase B payment holding remains safely gated until written owner sign-off.
+**Active stage:** Phase A complete; Phase B Dormant (Security & Dependency Hardening)  
+**Active milestone:** All Phase A stages (Stage 0 through Stage 4, and Stage 5 verification documents) are fully implemented, tested, and passing. Phase B host marketplace card payments are intentionally dormant (`PHASE_B_ENABLED=false`). Helper monthly subscriptions via Yoco payment link at R120/month are live and operational. Dependency hygiene and component hydration hardening complete.
+
+### Quality & Test Status (2026-11-18)
+- `npm run typecheck`: ✅ 0 errors
+- `npx eslint .`: ✅ 0 errors (22 pre-existing unused variable warnings across codebase)
+- `npm test`: ✅ 87 test files passed, 7 skipped (551 unit/mock tests passed, 50 local integration tests skipped without local DB)
+- `npm audit`: 23 transitive vulnerabilities (7 moderate, 16 high; 0 critical). All 23 vulnerabilities are dev-tooling / build-time only (`eslint-config-next` -> `typescript-eslint`, `knip`, `shadcn` CLI, `vitest` via `picomatch`/`micromatch`/`fast-glob`). 0 production runtime vulnerabilities. Next.js moderate advisory cleared via upgrade to `16.4.6`.
+- `npm run build:copy`: ✅ 979 keys, 5 gated claim keys -> `src/content/copy.generated.ts`
+- `npm run check:structure`: ✅ 433 files scanned, 0 warnings
+- `npm run check:assets`: ✅ All local image references declared and present
+
+### Phase B Dormancy & Security Hardening — 2026-11-18
+1. **Phase B Safely Dormant:**
+   - Added `PHASE_B_ENABLED` environment flag (default `false`). Documented in `.env.example`.
+   - Webhook route `src/app/api/webhooks/paystack/route.ts` immediately returns HTTP 404 when `PHASE_B_ENABLED` is off, before parsing body or querying database.
+   - Provider factory `getPaymentProvider()` throws in production if real keys are absent. Mock provider restricted strictly to `NODE_ENV === "test"`.
+   - Webhook signatures compared using timing-safe `crypto.timingSafeEqual` with length check.
+   - Added forward migration `20261117010000_payment_webhook_rate_limit.sql` with dedicated `payment_webhook` rate limit bucket (unapplied on live Supabase; required prior to Phase B activation).
+2. **Lint & React Pattern Fixes (0 ESLint Errors):**
+   - Derived `liveOffers` in `HelperHomeDashboard.tsx` during render.
+   - Moved state resets in `expandable-job-card.tsx` to card click handler.
+   - Hydration-safe draft restoration in `HelperOnboardingForm.tsx`; purged South African ID numbers from localStorage.
+   - Initialized `OnMyWayButton.tsx` with `eligible=false` for identical SSR/client render; evaluated via effect and interval.
+   - Wired `initialUnreadCount` and `userId` from layouts through floating docks to `NotificationBell.tsx` with safe post-await fetch fallback.
+3. **Dependency Hygiene:**
+   - Moved `shadcn` from `dependencies` to `devDependencies`.
+   - Removed unused `framer-motion` (retained `motion/react`).
+   - Upgraded `next` to `16.4.6` clearing root param cache-leak advisories.
 
 ### Yoco Helper Monthly Subscriptions (R120 Fixed Fee) & Admin MFA Hardening — 2026-11-07
 1. **Helper Subscription Overhaul strictly via Yoco Payment Link:**

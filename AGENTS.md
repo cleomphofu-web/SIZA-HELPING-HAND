@@ -23,10 +23,13 @@ The product and code say **helper** (not "cleaner"). Older documents say cleaner
 4. This file and `.claude/skills/*`
 
 ## Phases and gates (do not build ahead)
-- Phase A: accounts, cleaner profiles and approval, booking request, rotation + first-accept, reveal rules, check-in code, reports, admin basics, cleaner subscription gate. No money held by SIZA.
-- Phase B: card payments held by SIZA, ledger, payouts, reviews, refunds. **Do not write Phase B code (beyond the `PaymentProvider` interface stub) until the owner confirms in writing that the legal and accounting gate (spec 8.1) is cleared.**
+- Phase A: accounts, helper profiles and approval, booking request, rotation + first-accept, reveal rules, check-in code, reports, admin basics, helper subscription gate. No money held by SIZA.
+- Phase B: card payments held by SIZA, ledger, payouts, reviews, refunds. **Phase B is intentionally DORMANT. It is enabled only when `PHASE_B_ENABLED` is true AND the owner gives explicit written approval (spec 8.1 legal/accounting gate). Do not write Phase B code (beyond the `PaymentProvider` interface stub) until the owner confirms in writing that the legal and accounting gate is cleared.**
 - Phase C: tips, chat, trade categories, automation.
 Stop after every task for owner review.
+
+## Chat decisions rule
+When the owner makes a decision in chat, record it in `docs/DECISIONS.md` before any other work.
 
 ## Hard rules (never break)
 1. Never invent facts about law, tax, payment providers, prices or fees. Mark unknowns `TODO(owner)` and ask.

@@ -1,7 +1,7 @@
 # ADR 014: Paystack marketplace payments with append-only ledger
 
-**Status:** Accepted (owner approved Phase B plan 2026-11-03)  
-**Date:** 2026-11-03
+**Status:** Dormant (Paystack application unapproved; Phase B card payments dormant per owner decision 2026-11-17)  
+**Date:** 2026-11-03 (Updated to Dormant: 2026-11-17)
 
 ## Context
 
