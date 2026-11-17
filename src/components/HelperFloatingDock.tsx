@@ -34,7 +34,12 @@ const items: DockItem[] = [
   },
 ];
 
-export function HelperFloatingDock() {
+type HelperFloatingDockProps = {
+  initialUnreadCount?: number;
+  userId?: string;
+};
+
+export function HelperFloatingDock({ initialUnreadCount = 0, userId }: HelperFloatingDockProps = {}) {
   const pathname = usePathname() ?? "";
 
   // Helper home has its own dedicated 2-tab bottom bar; onboarding has its own flow
@@ -86,7 +91,7 @@ export function HelperFloatingDock() {
             </Link>
           );
         })}
-        <NotificationBell />
+        <NotificationBell initialUnreadCount={initialUnreadCount} userId={userId} />
       </div>
     </nav>
   );

@@ -19,3 +19,8 @@ This is a dated, append-only log of owner directives, architecture determination
 
 ### 2026-11-17: Communication & Decision Recording Protocol
 - **Rule:** When the owner makes a decision in chat, record it in `docs/DECISIONS.md` before any other work.
+
+### 2026-11-18: Helper Onboarding Draft Storage & ID Number Privacy
+- **Decision:** The helper onboarding questionnaire draft preserves form progress (step, dateOfBirth, suburbs, services, referenceName, referencePhone) in localStorage across page refreshes.
+- **Privacy Enforcement:** `idNumber` is sensitive South African National ID data and must NEVER be written to or retained in localStorage. When restoring drafts, any legacy `idNumber` present in localStorage is immediately purged from storage.
+- **Hydration Safety:** Drafts are restored post-mount so that the initial server and client render agree identically on `EMPTY_FORM`, preventing React hydration mismatches.

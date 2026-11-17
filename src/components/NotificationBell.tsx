@@ -66,6 +66,28 @@ export function NotificationBell({ initialUnreadCount = 0, userId }: Props) {
     }
   }, []);
 
+  // Initial fetch on mount (sets state asynchronously after network response to keep count fresh)
+  useEffect(() => {
+    let cancelled = false;
+    async function loadNotifications() {
+      try {
+        const res = await fetch("/api/notifications", { credentials: "same-origin" });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { notifications: Notification[]; unreadCount: number };
+        if (!cancelled) {
+          setNotifications(json.notifications);
+          setUnreadCount(json.unreadCount);
+        }
+      } catch {
+        // Ignore background fetch error
+      }
+    }
+    void loadNotifications();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Realtime subscription for live notification events
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();

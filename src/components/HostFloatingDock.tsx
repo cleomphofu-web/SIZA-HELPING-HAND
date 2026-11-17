@@ -40,7 +40,12 @@ const items: DockItem[] = [
   },
 ];
 
-export function HostFloatingDock() {
+type HostFloatingDockProps = {
+  initialUnreadCount?: number;
+  userId?: string;
+};
+
+export function HostFloatingDock({ initialUnreadCount = 0, userId }: HostFloatingDockProps = {}) {
   const pathname = usePathname() ?? "";
 
   return (
@@ -80,7 +85,7 @@ export function HostFloatingDock() {
             </Link>
           );
         })}
-        <NotificationBell />
+        <NotificationBell initialUnreadCount={initialUnreadCount} userId={userId} />
       </div>
     </nav>
   );

@@ -301,45 +301,52 @@ const EMPTY_FORM: FormState = {
   consent: false,
 };
 
-function getInitialDraft(): { form: FormState; step: number } | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return null;
-    return {
-      form: {
-        ...EMPTY_FORM,
-        dateOfBirth: typeof parsed.dateOfBirth === "string" ? parsed.dateOfBirth : EMPTY_FORM.dateOfBirth,
-        suburbs: Array.isArray(parsed.suburbs) ? parsed.suburbs : EMPTY_FORM.suburbs,
-        services: Array.isArray(parsed.services) ? parsed.services : EMPTY_FORM.services,
-        referenceName: typeof parsed.referenceName === "string" ? parsed.referenceName : EMPTY_FORM.referenceName,
-        referencePhone: typeof parsed.referencePhone === "string" ? parsed.referencePhone : EMPTY_FORM.referencePhone,
-        idNumber: typeof parsed.idNumber === "string" ? parsed.idNumber : EMPTY_FORM.idNumber,
-      },
-      step: typeof parsed.step === "number" && parsed.step >= 0 && parsed.step <= TOTAL_STEPS ? parsed.step : 0,
-    };
-  } catch {
-    return null;
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
 
 export function HelperOnboardingForm({ firstName }: { firstName?: string }) {
   const [maxDob] = useState(() => new Date(Date.now() - 18 * 365.25 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
-  const [initialDraft] = useState(() => getInitialDraft());
-  const [step, setStep] = useState(() => initialDraft?.step ?? 0);
-  const [form, setForm] = useState<FormState>(() => initialDraft?.form ?? EMPTY_FORM);
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [showIdNumber, setShowIdNumber] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [done, setDone] = useState(false);
 
-  // Save onboarding draft to localStorage on any state change
+  // Restore onboarding draft from localStorage after mount to ensure hydration safety.
+  // Sensitive PII (idNumber) is strictly excluded and purged from existing local drafts.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          // Purge any legacy idNumber stored in draft
+          if ("idNumber" in parsed) {
+            delete (parsed as Record<string, unknown>).idNumber;
+            localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(parsed));
+          }
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydration-safe client-only draft restoration after mount
+          setForm((prev) => ({
+            ...prev,
+            dateOfBirth: typeof parsed.dateOfBirth === "string" ? parsed.dateOfBirth : prev.dateOfBirth,
+            suburbs: Array.isArray(parsed.suburbs) ? parsed.suburbs : prev.suburbs,
+            services: Array.isArray(parsed.services) ? parsed.services : prev.services,
+            referenceName: typeof parsed.referenceName === "string" ? parsed.referenceName : prev.referenceName,
+            referencePhone: typeof parsed.referencePhone === "string" ? parsed.referencePhone : prev.referencePhone,
+          }));
+          if (typeof parsed.step === "number" && parsed.step >= 0 && parsed.step <= TOTAL_STEPS) {
+            setStep(parsed.step);
+          }
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  // Save onboarding draft to localStorage on state change (never persists idNumber)
   useEffect(() => {
     if (done) {
       try {
@@ -355,13 +362,12 @@ export function HelperOnboardingForm({ firstName }: { firstName?: string }) {
         services: form.services,
         referenceName: form.referenceName,
         referencePhone: form.referencePhone,
-        idNumber: form.idNumber,
       };
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
     } catch {
       // Ignore storage errors
     }
-  }, [done, step, form.dateOfBirth, form.suburbs, form.services, form.referenceName, form.referencePhone, form.idNumber]);
+  }, [done, step, form.dateOfBirth, form.suburbs, form.services, form.referenceName, form.referencePhone]);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));

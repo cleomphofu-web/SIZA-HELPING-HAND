@@ -14,12 +14,11 @@ import { HelperHomeDashboard } from "@/components/HelperHomeDashboard";
 
 describe("Fixed Components - Task 2 Verifications", () => {
   describe("OnMyWayButton", () => {
-    it("renders ETA options when startAt is within 3 hours", () => {
-      const nearFuture = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    it("renders ETA options on static render when startAt is not specified", () => {
       const html = renderToStaticMarkup(
         createElement(OnMyWayButton, {
           bookingId: "booking-123",
-          startAt: nearFuture,
+          startAt: null,
         }),
       );
 
@@ -28,12 +27,12 @@ describe("Fixed Components - Task 2 Verifications", () => {
       expect(html).toContain("Confirm On My Way");
     });
 
-    it("renders scheduled lock card with proper escaped quotes when startAt is far in the future", () => {
-      const farFuture = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    it("renders scheduled lock card with proper escaped quotes on static render when startAt is provided", () => {
+      const future = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
       const html = renderToStaticMarkup(
         createElement(OnMyWayButton, {
           bookingId: "booking-456",
-          startAt: farFuture,
+          startAt: future,
         }),
       );
 

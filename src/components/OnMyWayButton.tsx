@@ -18,19 +18,21 @@ export function OnMyWayButton({ bookingId, startAt }: OnMyWayButtonProps) {
   const [reportedEta, setReportedEta] = useState<number>(30);
   const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
-  const [eligible, setEligible] = useState<boolean>(() => {
-    if (!startAt) return true;
-    const startTime = new Date(startAt).getTime();
-    return (startTime - Date.now()) / (1000 * 60 * 60) <= 3;
-  });
+  const [eligible, setEligible] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!startAt) return;
-    const interval = setInterval(() => {
+    const updateEligibility = () => {
+      if (!startAt) {
+        setEligible(true);
+        return;
+      }
       const startTime = new Date(startAt).getTime();
       const diffHours = (startTime - Date.now()) / (1000 * 60 * 60);
       setEligible(diffHours <= 3);
-    }, 60_000);
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Client-only initial time evaluation ensures identical SSR/client initial render
+    updateEligibility();
+    const interval = setInterval(updateEligibility, 60_000);
     return () => clearInterval(interval);
   }, [startAt]);
 
