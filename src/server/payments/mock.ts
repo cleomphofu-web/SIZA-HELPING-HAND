@@ -21,12 +21,17 @@ export function createMockPaymentProvider(): PaymentProvider {
       const signature = headers.get("x-paystack-signature");
       if (!signature) return null;
 
-      const { createHmac } = await import("node:crypto");
+      const { createHmac, timingSafeEqual } = await import("node:crypto");
       const expected = createHmac("sha512", MOCK_WEBHOOK_SECRET)
         .update(rawBody)
         .digest("hex");
 
-      if (signature !== expected) return null;
+      const sigBuf = Buffer.from(signature, "utf-8");
+      const expBuf = Buffer.from(expected, "utf-8");
+
+      if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+        return null;
+      }
 
       const payload = JSON.parse(rawBody);
       return {

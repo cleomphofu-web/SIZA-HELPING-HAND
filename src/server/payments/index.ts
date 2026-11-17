@@ -14,8 +14,12 @@ export function getPaymentProvider(): PaymentProvider {
 
   if (secretKey && webhookSecret) {
     _provider = createPaystackProvider(secretKey, webhookSecret);
-  } else {
+  } else if (process.env.NODE_ENV === "test") {
     _provider = createMockPaymentProvider();
+  } else {
+    throw new Error(
+      "Payment provider credentials missing (PAYSTACK_SECRET_KEY, PAYSTACK_WEBHOOK_SECRET). Mock payment provider is only allowed when NODE_ENV=test.",
+    );
   }
 
   return _provider;

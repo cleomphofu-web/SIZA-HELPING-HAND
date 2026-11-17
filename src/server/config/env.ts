@@ -19,6 +19,7 @@ const envSchema = z.object({
   MAINTENANCE_JOB_SECRET: z.string().min(32).optional(),
   TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+  PHASE_B_ENABLED: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

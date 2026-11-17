@@ -54,12 +54,17 @@ export function createPaystackProvider(secretKey: string, webhookSecret: string)
       if (!signature) return null;
 
       // HMAC-SHA512 verification
-      const { createHmac } = await import("node:crypto");
+      const { createHmac, timingSafeEqual } = await import("node:crypto");
       const expectedSignature = createHmac("sha512", webhookSecret)
         .update(rawBody)
         .digest("hex");
 
-      if (signature !== expectedSignature) return null;
+      const sigBuf = Buffer.from(signature, "utf-8");
+      const expBuf = Buffer.from(expectedSignature, "utf-8");
+
+      if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+        return null;
+      }
 
       const payload = JSON.parse(rawBody);
       const event = payload.event as string;

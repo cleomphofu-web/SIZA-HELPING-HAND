@@ -1,0 +1,21 @@
+# SIZA Decisions Log
+
+This is a dated, append-only log of owner directives, architecture determinations, and operational decisions.
+
+---
+
+### 2026-11-17: Phase B Host Card Payments Intentionally Dormant
+- **Decision:** Phase B host card payments and escrow ledger are intentionally dormant. Paystack has not approved the owner's application. Nothing may collect or hold host funds until the owner provides explicit written authorization.
+- **Enforcement:** Added `PHASE_B_ENABLED` environment flag (default OFF). When off, `/api/webhooks/paystack` returns HTTP 404 immediately before reading the body or touching the database.
+- **Mock Guard:** The mock payment provider is strictly disallowed in production or when `NODE_ENV !== "test"`.
+
+### 2026-11-17: Migration `20261117010000_payment_webhook_rate_limit.sql` Status
+- **Status:** Unapplied on live Supabase.
+- **Requirement:** Migration `20261117010000_payment_webhook_rate_limit.sql` adds the dedicated `payment_webhook` rate-limit bucket. It has NOT been applied to the live Supabase project and MUST be applied before `PHASE_B_ENABLED` is ever set to `true`.
+
+### 2026-11-07: Helper Subscriptions via Yoco Payment Link (Fixed R120 Fee)
+- **Decision:** Helper monthly subscriptions are standardized onto a hosted Yoco payment link (`https://pay.yoco.com/siza`) at a fixed fee of R120/month (12,000 cents). Helpers submit their payment reference in-app or via WhatsApp, and the owner/admin clears the payment manually.
+- **Separation:** This Phase A helper subscription flow is live and operates completely independently of host marketplace card payments.
+
+### 2026-11-17: Communication & Decision Recording Protocol
+- **Rule:** When the owner makes a decision in chat, record it in `docs/DECISIONS.md` before any other work.

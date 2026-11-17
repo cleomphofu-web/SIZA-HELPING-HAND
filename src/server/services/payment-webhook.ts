@@ -1,13 +1,13 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { ok, fail } from "@/server/services/result";
 import type { Result } from "@/server/services/result";
 import { getPaymentProvider } from "@/server/payments";
 import { recordPaymentLedgerEntries } from "@/server/services/ledger";
 import { calculateServiceFee } from "@/server/services/ledger";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Db = any;
+type Db = SupabaseClient;
 
 export interface ProcessWebhookResult {
   processed: boolean;
@@ -68,6 +68,8 @@ export async function processPaymentWebhook(
     const helperPayableCents = (payPerHelper + transportPerHelper) * helpersNeeded;
 
     // Read service fee config if not stored or to verify
+    // TODO(owner): The 10% / R50 (5000 cents) fee fallback below is currently hardcoded.
+    // Before Phase B is revived, this must come dynamically from app_config.
     const serviceFeeCents = BigInt(booking.service_fee_cents || 0) > BigInt(0)
       ? BigInt(booking.service_fee_cents)
       : calculateServiceFee(helperPayableCents, 10, BigInt(5000));

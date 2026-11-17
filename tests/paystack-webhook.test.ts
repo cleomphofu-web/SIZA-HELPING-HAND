@@ -93,7 +93,11 @@ describe("Paystack Webhook Handler", () => {
       _insertedLedger: insertedLedger,
     };
 
-    return db;
+    return db as unknown as import("@supabase/supabase-js").SupabaseClient & {
+      _insertedPayments: Array<Record<string, unknown>>;
+      _updatedPayments: Array<Record<string, unknown>>;
+      _insertedLedger: Array<Record<string, unknown>>;
+    };
   }
 
   it("rejects webhook with invalid signature", async () => {

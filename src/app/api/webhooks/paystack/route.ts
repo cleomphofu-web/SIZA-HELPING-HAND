@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isPhaseBEnabled } from "@/server/config/phase-b";
 import { createSupabaseAdminClient } from "@/server/db/admin";
 import { runRequestPipeline } from "@/server/policies/request-pipeline";
 import { limitRequest } from "@/server/security/request-rate-limit";
@@ -6,10 +7,14 @@ import { rateLimitResponse } from "@/server/http/pipeline-responses";
 import { processPaymentWebhook } from "@/server/services/payment-webhook";
 
 export async function POST(request: NextRequest) {
+  if (!isPhaseBEnabled()) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const rawBody = await request.text();
 
   const pipeline = await runRequestPipeline({
-    rateLimit: () => limitRequest("admin_action", request),
+    rateLimit: () => limitRequest("payment_webhook", request),
     botCheck: async () => true,
     validate: async () => ({ ok: true as const, data: rawBody }),
     authorize: async () => ({ ok: true as const, data: null }),

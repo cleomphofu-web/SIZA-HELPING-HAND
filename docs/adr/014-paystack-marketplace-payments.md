@@ -25,6 +25,7 @@ Alternatives rejected:
 - `host_pays = (pay_per_helper_cents + transport_per_helper_cents) × helpers_needed + service_fee_cents`
 - Helper receives 100% of `pay_per_helper_cents + transport_per_helper_cents`.
 - `service_fee_cents` is siZa's revenue, configured in `app_config` as a percentage plus minimum.
+- TODO(owner): The 10% / R50 fee fallback in payment-webhook.ts is currently hardcoded. Before Phase B is revived, this must come from app_config.
 - The service fee is shown as an explicit separate line item before payment.
 
 ### Append-only ledger

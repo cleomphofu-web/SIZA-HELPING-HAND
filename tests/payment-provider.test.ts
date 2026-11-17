@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { createMockPaymentProvider, signMockWebhook } from "@/server/payments/mock";
+import { createPaystackProvider } from "@/server/payments/paystack";
 import { getPaymentProvider, resetPaymentProvider } from "@/server/payments/index";
 
 describe("PaymentProvider", () => {
@@ -66,6 +67,25 @@ describe("PaymentProvider", () => {
       expect(event).toBeNull();
     });
 
+    it("rejects a forged mock-signature request of same length and different content", async () => {
+      const payload = JSON.stringify({ event: "charge.success", data: { amount: 36000 } });
+      // 128 hex characters (SHA-512 digest length)
+      const forgedSig = "f".repeat(128);
+      const headers = new Headers({ "x-paystack-signature": forgedSig });
+
+      const event = await provider.verifyWebhook(payload, headers);
+      expect(event).toBeNull();
+    });
+
+    it("signature check is timing-safe and handles mismatched buffer lengths without throwing", async () => {
+      const payload = JSON.stringify({ event: "charge.success", data: { amount: 36000 } });
+
+      // Mismatched lengths should return null, not throw
+      expect(await provider.verifyWebhook(payload, new Headers({ "x-paystack-signature": "short" }))).toBeNull();
+      expect(await provider.verifyWebhook(payload, new Headers({ "x-paystack-signature": "a".repeat(256) }))).toBeNull();
+      expect(await provider.verifyWebhook(payload, new Headers({ "x-paystack-signature": "" }))).toBeNull();
+    });
+
     it("rejects webhook when payload was tampered after signing", async () => {
       const originalPayload = JSON.stringify({ event: "charge.success", data: { amount: 36000 } });
       const signature = signMockWebhook(originalPayload);
@@ -103,13 +123,54 @@ describe("PaymentProvider", () => {
     });
   });
 
+  describe("PaystackProvider timing-safe verification", () => {
+    const paystackProvider = createPaystackProvider("sk_test_key", "whsec_test_secret");
+
+    it("verifies valid signature with timingSafeEqual", async () => {
+      const { createHmac } = await import("node:crypto");
+      const payload = JSON.stringify({
+        event: "charge.success",
+        data: { reference: "ref_123", amount: 10000, currency: "ZAR", metadata: {} },
+      });
+      const validSig = createHmac("sha512", "whsec_test_secret").update(payload).digest("hex");
+      const headers = new Headers({ "x-paystack-signature": validSig });
+
+      const event = await paystackProvider.verifyWebhook(payload, headers);
+      expect(event).not.toBeNull();
+      expect(event?.providerRef).toBe("ref_123");
+    });
+
+    it("timing-safe check rejects forged signature without throwing", async () => {
+      const payload = JSON.stringify({ event: "charge.success" });
+
+      // Different length: must return null without throwing RangeError
+      expect(await paystackProvider.verifyWebhook(payload, new Headers({ "x-paystack-signature": "too-short" }))).toBeNull();
+      // Same length (128 hex chars) but invalid
+      expect(await paystackProvider.verifyWebhook(payload, new Headers({ "x-paystack-signature": "e".repeat(128) }))).toBeNull();
+    });
+  });
+
   describe("getPaymentProvider factory", () => {
-    it("returns mock provider when PAYSTACK_SECRET_KEY is absent", () => {
+    it("returns mock provider when PAYSTACK_SECRET_KEY is absent and NODE_ENV=test", () => {
       delete process.env.PAYSTACK_SECRET_KEY;
       delete process.env.PAYSTACK_WEBHOOK_SECRET;
 
       const provider = getPaymentProvider();
       expect(provider).toBeDefined();
+    });
+
+    it("throws clear error when keys are missing and NODE_ENV is not test", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      delete process.env.PAYSTACK_SECRET_KEY;
+      delete process.env.PAYSTACK_WEBHOOK_SECRET;
+
+      try {
+        expect(() => getPaymentProvider()).toThrow(
+          "Payment provider credentials missing (PAYSTACK_SECRET_KEY, PAYSTACK_WEBHOOK_SECRET). Mock payment provider is only allowed when NODE_ENV=test.",
+        );
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
 
     it("returns singleton instance on subsequent calls", () => {
