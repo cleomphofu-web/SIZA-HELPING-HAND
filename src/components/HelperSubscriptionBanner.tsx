@@ -27,7 +27,7 @@ export function HelperSubscriptionBanner({
   subscriptionPaidUntil,
   helperId,
   helperPhone,
-  yocoUrl = process.env.NEXT_PUBLIC_YOCO_PAYMENT_LINK_URL || "https://pay.yoco.com/siza",
+  yocoUrl = process.env.NEXT_PUBLIC_YOCO_PAYMENT_LINK_URL || "https://pay.yoco.com/r/nQbEPA",
 }: HelperSubscriptionBannerProps) {
   const [referenceInput, setReferenceInput] = useState("");
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
