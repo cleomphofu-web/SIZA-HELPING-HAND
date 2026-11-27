@@ -128,11 +128,20 @@ export default async function HelperAccountPage() {
 
         {/* Helper Guides & How-To Info */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-neutral-200/80 shadow-sm space-y-5">
-          <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-            <BookOpen className="size-5 text-emerald-600" />
-            <h2 className="text-lg font-bold text-neutral-900">
-              Helper Guides & How-To Info
-            </h2>
+          <div className="flex items-center justify-between gap-3 border-b border-neutral-100 pb-3">
+            <div className="flex items-center gap-2">
+              <BookOpen className="size-5 text-emerald-600" />
+              <h2 className="text-lg font-bold text-neutral-900">
+                Helper Guides & How-To Info
+              </h2>
+            </div>
+            <Link
+              href="/helper?guide=replay"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors"
+            >
+              <HelpCircle className="size-3.5 text-[#E87A41]" />
+              <span>App Guide / How siZa. Works</span>
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

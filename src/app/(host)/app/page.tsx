@@ -17,5 +17,5 @@ export default async function HostAppPage() {
   } catch {
     loadFailed = true;
   }
-  return <HostHomeDashboard requests={requests} loadFailed={loadFailed} />;
+  return <HostHomeDashboard requests={requests} loadFailed={loadFailed} userId={actor.userId} />;
 }

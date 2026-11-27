@@ -47,12 +47,22 @@ export function HostProfileForm({
           aria-labelledby="host-home-profile-title"
         >
           <div className="border-b border-neutral-100 pb-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1">
-              siZa / HOST
-            </p>
-            <h1 id="host-home-profile-title" className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
-              {t(titleKey)}
-            </h1>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1">
+                  siZa / HOST
+                </p>
+                <h1 id="host-home-profile-title" className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
+                  {t(titleKey)}
+                </h1>
+              </div>
+              <a
+                href="/app?guide=replay"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition-colors"
+              >
+                <span>App Guide / How siZa. Works</span>
+              </a>
+            </div>
             <p className="text-sm text-neutral-600 mt-1">
               {t("host.onboarding.body")}
             </p>

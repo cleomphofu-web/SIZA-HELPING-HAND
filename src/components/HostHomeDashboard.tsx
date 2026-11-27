@@ -12,7 +12,9 @@ import {
   Calendar,
   Home as HomeIcon,
   CheckCircle2,
+  HelpCircle,
 } from "lucide-react";
+import { FirstTimeAppGuide } from "@/components/onboarding/FirstTimeAppGuide";
 import { t } from "@/content/t";
 import { formatHostBookingDate, hostBookingStatusCopy } from "@/lib/host-booking-display";
 import type { HostBookingSummary } from "@/server/views/booking-read";
@@ -23,6 +25,7 @@ import { BentoGrid, BentoCard } from "@/components/ui/bento-grid";
 type Props = {
   requests: HostBookingSummary[];
   loadFailed: boolean;
+  userId?: string;
 };
 
 const showcaseCards = [
@@ -64,7 +67,7 @@ const showcaseCards = [
   },
 ];
 
-export function HostHomeDashboard({ requests, loadFailed }: Props) {
+export function HostHomeDashboard({ requests, loadFailed, userId }: Props) {
   return (
     <main className="min-h-screen bg-[#f5f5f5] text-black pb-36 font-sans">
       {/* Top Header */}
@@ -83,6 +86,14 @@ export function HostHomeDashboard({ requests, loadFailed }: Props) {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <Link
+              href="/app?guide=replay"
+              aria-label="App Guide"
+              title="App Guide"
+              className="flex items-center justify-center size-8 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <HelpCircle className="size-4" />
+            </Link>
             <Link
               href="/app/profile"
               className="text-xs font-medium text-neutral-300 hover:text-white transition-colors px-2.5 py-1 rounded-lg hover:bg-white/10"
@@ -116,6 +127,7 @@ export function HostHomeDashboard({ requests, loadFailed }: Props) {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/app/book"
+                data-guide-target="host-create-job-cta"
                 className="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-xl bg-black text-white text-sm font-semibold hover:bg-neutral-800 transition-colors shadow-md cursor-pointer"
               >
                 <span>{t("button.request")}</span>
@@ -217,9 +229,10 @@ export function HostHomeDashboard({ requests, loadFailed }: Props) {
             </span>
           </div>
 
-          <BentoGrid>
-            {/* Card 1: Active Job / Request Status */}
-            <BentoCard className="md:col-span-2 space-y-4">
+          <div data-guide-target="host-bento-grid">
+            <BentoGrid>
+              {/* Card 1: Active Job / Request Status */}
+              <BentoCard data-guide-target="host-active-tracker" className="md:col-span-2 space-y-4">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="size-9 rounded-xl bg-neutral-100 flex items-center justify-center text-neutral-900">
@@ -335,7 +348,8 @@ export function HostHomeDashboard({ requests, loadFailed }: Props) {
                 </div>
               </div>
             </BentoCard>
-          </BentoGrid>
+            </BentoGrid>
+          </div>
         </section>
 
         {/* Recent Requests Section */}
@@ -418,6 +432,7 @@ export function HostHomeDashboard({ requests, loadFailed }: Props) {
           )}
         </section>
       </div>
+      <FirstTimeAppGuide role="host" userId={userId} />
     </main>
   );
 }

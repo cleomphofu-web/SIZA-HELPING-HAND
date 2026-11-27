@@ -20,7 +20,9 @@ import {
   ChevronRight,
   AlertCircle,
   ExternalLink,
+  HelpCircle,
 } from "lucide-react";
+import { FirstTimeAppGuide } from "@/components/onboarding/FirstTimeAppGuide";
 import type { HelperOfferSummary } from "@/server/views/booking-read";
 import type { HelperAssignedJobSummary } from "@/server/views/booking";
 import type { HelperMetrics } from "@/server/views/booking-read";
@@ -342,6 +344,15 @@ export function HelperHomeDashboard({
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("siza:replay-guide"))}
+              aria-label="App Guide"
+              title="App Guide"
+              className="flex items-center justify-center size-8 rounded-lg text-neutral-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <HelpCircle className="size-4" />
+            </button>
             {helper?.id && (
               <NotificationBell initialUnreadCount={initialUnreadCount} userId={helper.id} />
             )}
@@ -390,7 +401,7 @@ export function HelperHomeDashboard({
               </div>
 
               {/* Gooey Location Setter Component */}
-              <div className="pt-1">
+              <div className="pt-1" data-guide-target="gooey-location-setter">
                 <GooeyLocationSetter
                   currentLocation={currentLocation}
                   onLocationChange={(suburb) => {
@@ -416,7 +427,7 @@ export function HelperHomeDashboard({
             />
 
             {/* Nearby Open Jobs Feed */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-neutral-200/80 shadow-sm space-y-5">
+            <div data-guide-target="helper-job-feed" className="bg-white rounded-3xl p-6 sm:p-8 border border-neutral-200/80 shadow-sm space-y-5">
               <div className="flex items-center justify-between border-b border-neutral-100 pb-4">
                 <div>
                   <h2 className="text-lg sm:text-xl font-bold text-neutral-900 tracking-tight flex items-center gap-2">
@@ -824,6 +835,7 @@ export function HelperHomeDashboard({
       {/* FIXED BOTTOM FLOATING NAVIGATION DOCK (SIZA Pill Style — 3 Clean Lifecycle Tabs) */}
       <nav
         aria-label="Helper Activity Lifecycle"
+        data-guide-target="helper-lifecycle-tabs"
         className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 p-1.5 rounded-full bg-black/95 text-white shadow-2xl backdrop-blur-xl border border-white/15 transition-all duration-300"
       >
         <div className="flex items-center gap-1 pl-1">
@@ -895,6 +907,7 @@ export function HelperHomeDashboard({
           <span>Earnings</span>
         </button>
       </nav>
+      <FirstTimeAppGuide role="helper" userId={helper?.id} />
     </main>
   );
 }
