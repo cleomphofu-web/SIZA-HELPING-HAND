@@ -214,6 +214,14 @@
 .starter-actions a, .starter-link { display: inline-flex; width: fit-content; padding: .9rem 1.1rem; background: var(--ink); color: white; text-decoration: none; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .starter-actions a:last-child { background: transparent; color: var(--ink); border: 1px solid var(--ink); } .starter-link { margin-top: 2rem; } code { font-family: monospace; }
 .starter-header, .admin-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem; border-bottom: 1px solid #ccc; }.admin-header { background: var(--ink); color: white; }.admin-header nav { display: flex; gap: 1rem; }
+.admin-table-wrap { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 1rem; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); overflow-x: auto; margin-top: 1.5rem; }
+.admin-table { width: 100%; text-align: left; border-collapse: collapse; font-size: 0.875rem; }
+.admin-table th { background: #f9fafb; padding: 0.875rem 1.5rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #4b5563; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+.admin-table td { padding: 1rem 1.5rem; border-bottom: 1px solid #f3f4f6; color: #1f2937; }
+.admin-table tr:hover td { background: rgba(249, 250, 251, 0.75); }
+.admin-status { display: inline-flex; align-items: center; padding: 0.2rem 0.65rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; text-transform: capitalize; background: #fef3c7; color: #92400e; }
+.admin-status-urgent { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.admin-empty { padding: 3rem 1.5rem; text-align: center; color: #6b7280; font-size: 0.875rem; }
 .review-unavailable { min-height: 100svh; display: grid; place-items: center; padding: 2rem; font-size: 1.25rem; }
 
 /* Host-only design draft. Proposed tokens are scoped here and remain unapproved. */

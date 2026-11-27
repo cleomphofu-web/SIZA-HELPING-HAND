@@ -24,3 +24,10 @@ This is a dated, append-only log of owner directives, architecture determination
 - **Decision:** The helper onboarding questionnaire draft preserves form progress (step, dateOfBirth, suburbs, services, referenceName, referencePhone) in localStorage across page refreshes.
 - **Privacy Enforcement:** `idNumber` is sensitive South African National ID data and must NEVER be written to or retained in localStorage. When restoring drafts, any legacy `idNumber` present in localStorage is immediately purged from storage.
 - **Hydration Safety:** Drafts are restored post-mount so that the initial server and client render agree identically on `EMPTY_FORM`, preventing React hydration mismatches.
+
+### 2026-11-19: React Strict Mode and CSP Post-Pilot Review
+- **Decision:** Maintain `reactStrictMode: false` and the current Content Security Policy (CSP) unchanged throughout the pilot deployment.
+- **Reasoning for `reactStrictMode: false`:** Kept false for the pilot to prevent double-invocation of effects in development and avoid lifecycle friction with animation and carousel libraries (GSAP, Embla Carousel) while validating core marketplace flows.
+  - *Known Risk:* Components could conceal subtle effect cleanup bugs or memory leaks not surfaced in single-render lifecycles. To be re-enabled and audited after the pilot.
+- **Reasoning for CSP:** The current CSP allows `'unsafe-inline'` styles and scripts to support existing component styles, Cloudflare Turnstile, and theme management scripts without custom nonce plumbing.
+  - *Known Risk:* Allowing `'unsafe-inline'` scripts reduces defense-in-depth against cross-site scripting (XSS). To be migrated to a strict nonce-based or hash-based CSP after the pilot once infrastructure stabilizes.

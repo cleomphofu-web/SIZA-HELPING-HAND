@@ -51,6 +51,7 @@ type HelperHomeDashboardProps = {
   offers: HelperOfferSummary[];
   assignedJobs?: HelperAssignedJobSummary[];
   metrics?: HelperMetrics | null;
+  initialUnreadCount?: number;
 };
 
 const POPULAR_SUBURBS = [
@@ -83,6 +84,7 @@ export function HelperHomeDashboard({
   helper,
   offers,
   assignedJobs = [],
+  initialUnreadCount = 0,
 }: HelperHomeDashboardProps) {
   // 3 Lifecycle State Tabs: "nearby", "active", "past"
   const [activeTab, setActiveTab] = useState<"nearby" | "active" | "past">("nearby");
@@ -341,7 +343,7 @@ export function HelperHomeDashboard({
           </div>
           <div className="flex items-center gap-2">
             {helper?.id && (
-              <NotificationBell userId={helper.id} />
+              <NotificationBell initialUnreadCount={initialUnreadCount} userId={helper.id} />
             )}
             <Link
               href="/helper/report"

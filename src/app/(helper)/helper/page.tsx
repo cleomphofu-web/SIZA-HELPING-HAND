@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireActor } from "@/server/policies/auth";
 import { createSupabaseAdminClient } from "@/server/db/admin";
 import { getHelperAssignedJobs, getHelperMetrics, getHelperOfferSummaries } from "@/server/views/booking-read";
+import { getNotifications } from "@/server/services/notifications";
 import { HelperHomeDashboard } from "@/components/HelperHomeDashboard";
 
 export const metadata = { title: "Helper Dashboard — siZa." };
@@ -70,11 +71,12 @@ export default async function HelperAppPage() {
     );
   }
 
-  // Helper is approved: fetch active offers, assigned jobs, and metrics
-  const [offersResult, assignedResult, metricsResult] = await Promise.all([
+  // Helper is approved: fetch active offers, assigned jobs, metrics, and unread notifications
+  const [offersResult, assignedResult, metricsResult, notificationsResult] = await Promise.all([
     getHelperOfferSummaries(),
     getHelperAssignedJobs(),
     getHelperMetrics(),
+    getNotifications(),
   ]);
 
   const mappedProfile = profile
@@ -105,6 +107,7 @@ export default async function HelperAppPage() {
   const offers = offersResult.ok ? offersResult.data : [];
   const assignedJobs = assignedResult.ok ? assignedResult.data : [];
   const metrics = metricsResult.ok ? metricsResult.data : null;
+  const initialUnreadCount = notificationsResult.ok ? notificationsResult.data.unreadCount : 0;
 
   return (
     <HelperHomeDashboard
@@ -113,6 +116,7 @@ export default async function HelperAppPage() {
       offers={offers}
       assignedJobs={assignedJobs}
       metrics={metrics}
+      initialUnreadCount={initialUnreadCount}
     />
   );
 }

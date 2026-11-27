@@ -2,6 +2,14 @@
 
 This is the chronological log for risky or environment-affecting operations. It is separate from the product audit and does not replace test evidence.
 
+## 2026-11-23 — Read-only database size and storage check
+
+- Executed read-only queries against the linked Supabase project (`SIZA-HELPING-HAND`) via the Supabase CLI management API.
+- Checked `pg_database_size(current_database())`: total database size is 14 MB (14,948,019 bytes).
+- Checked `storage.buckets` and `storage.objects`: total storage usage is 570 kB (583,966 bytes) across 4 objects in the `helper-docs` bucket; `cleaner-docs` has 0 objects.
+- No writes, schema changes, migrations, or data mutations occurred. No secrets or PII were logged.
+
+
 ## 2026-10-27 — Admin TOTP verification on loopback Supabase
 
 - Enabled TOTP enrollment and verification in `supabase/config.toml` for the local development stack only. No linked Supabase setting, `.env`, database schema, or migration was changed.

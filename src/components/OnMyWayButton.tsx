@@ -30,7 +30,6 @@ export function OnMyWayButton({ bookingId, startAt }: OnMyWayButtonProps) {
       const diffHours = (startTime - Date.now()) / (1000 * 60 * 60);
       setEligible(diffHours <= 3);
     };
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Client-only initial time evaluation ensures identical SSR/client initial render
     updateEligibility();
     const interval = setInterval(updateEligibility, 60_000);
     return () => clearInterval(interval);

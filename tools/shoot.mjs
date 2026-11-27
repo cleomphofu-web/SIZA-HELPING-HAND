@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const target = args[0] || "index.html";
+const target = args[0] || "http://localhost:3000";
 const outDir = path.resolve(root, args[1] || "shots");
 
 if (!fs.existsSync(outDir)) {
@@ -21,29 +21,6 @@ const VIEWS = [
   { name: "desktop", width: 1440, height: 900, isMobile: false },
   { name: "mobile", width: 390, height: 844, isMobile: true },
 ];
-
-const QA_JS = `() => {
-  const vw = document.documentElement.clientWidth;
-  const wide = [...document.querySelectorAll('body *')].filter(e => {
-    const r = e.getBoundingClientRect(); return r.right > vw + 1 && getComputedStyle(e).position !== 'fixed';
-  }).slice(0, 5).map(e => e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''));
-  const vids = [...document.querySelectorAll('video')].map(v => ({src: (v.currentSrc || v.src || '').slice(0, 90), ready: v.readyState, paused: v.paused, error: v.error ? v.error.code : null}));
-  const imgs = [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src.slice(0, 90));
-  const fonts = [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, ''));
-  const h1 = document.querySelector('h1');
-  return {
-    title: document.title,
-    scrollWidth: document.documentElement.scrollWidth,
-    viewport: vw,
-    horizontalOverflow: document.documentElement.scrollWidth > vw + 1,
-    overflowingElements: wide,
-    pageHeight: document.documentElement.scrollHeight,
-    videos: vids,
-    brokenImages: imgs,
-    fontsLoaded: [...new Set(fonts)],
-    h1: h1 ? { text: h1.innerText.slice(0, 80), fontSize: getComputedStyle(h1).fontSize, font: getComputedStyle(h1).fontFamily.slice(0, 40) } : null,
-  };
-}`;
 
 async function run() {
   const browser = await chromium.launch();
