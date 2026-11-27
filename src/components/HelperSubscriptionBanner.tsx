@@ -104,7 +104,7 @@ export function HelperSubscriptionBanner({
   const whatsappText = encodeURIComponent(
     `Hi siZa Admin, I need help with my R120 helper subscription. My reference is ${uniqueReference}${cleanPhone ? ` (Phone: ${cleanPhone})` : ""}.`
   );
-  const whatsappLink = `https://wa.me/27820000000?text=${whatsappText}`;
+  const whatsappLink = `https://wa.me/27683570176?text=${whatsappText}`;
 
   // STATE 1: Before First Job Completed (Free introductory job)
   if (!isPastFirstJob) {
