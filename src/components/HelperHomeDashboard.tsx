@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   MapPin,
   Calendar,
@@ -88,6 +89,7 @@ export function HelperHomeDashboard({
   assignedJobs = [],
   initialUnreadCount = 0,
 }: HelperHomeDashboardProps) {
+  const router = useRouter();
   // 3 Lifecycle State Tabs: "nearby", "active", "past"
   const [activeTab, setActiveTab] = useState<"nearby" | "active" | "past">("nearby");
 
@@ -118,12 +120,22 @@ export function HelperHomeDashboard({
         "postgres_changes" as any,
         { event: "*", schema: "public", table: "phase_a_bookings" },
         (payload: { eventType: string; new?: { id?: string; status?: string } }) => {
-          if (payload.eventType === "UPDATE") {
+          if (payload.eventType === "INSERT") {
+            router.refresh();
+          } else if (payload.eventType === "UPDATE") {
             const row = payload.new;
             if (row?.id && row?.status && row.status !== "open") {
               setLiveOffers((prev) => prev.filter((o) => o.id !== row.id));
             }
           }
+        }
+      )
+      .on(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        "postgres_changes" as any,
+        { event: "INSERT", schema: "public", table: "booking_offers" },
+        () => {
+          router.refresh();
         }
       )
       .on(
@@ -144,7 +156,7 @@ export function HelperHomeDashboard({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [router]);
 
   // Filter offers based on selected suburb
   const filteredOffers = liveOffers.filter((offer) => {
