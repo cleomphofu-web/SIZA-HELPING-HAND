@@ -70,9 +70,13 @@ export async function GET(request: NextRequest) {
           .maybeSingle();
 
         if (!profile) {
-          const fullName =
-            user.user_metadata?.full_name || user.user_metadata?.name || "User";
-          const parts = String(fullName).trim().split(" ");
+          const meta = user.user_metadata ?? {};
+          const rawFullName =
+            meta.full_name ||
+            meta.name ||
+            (meta.given_name ? `${meta.given_name} ${meta.family_name ?? ""}`.trim() : "") ||
+            "User";
+          const parts = String(rawFullName).trim().split(/\s+/);
           const firstName = parts[0] || "User";
           const lastName = parts.slice(1).join(" ") || "Account";
           const assignedRole = roleParam === "helper" ? "helper" : "host";

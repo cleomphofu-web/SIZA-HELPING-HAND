@@ -28,6 +28,7 @@ import type { HelperOfferSummary } from "@/server/views/booking-read";
 import type { HelperAssignedJobSummary } from "@/server/views/booking";
 import type { HelperMetrics } from "@/server/views/booking-read";
 import { HelperSubscriptionBanner } from "@/components/HelperSubscriptionBanner";
+import { NoShowShieldPanel } from "@/components/NoShowShieldPanel";
 import { GooeyLocationSetter } from "@/components/ui/gooey-location-setter";
 import { ExpandableJobFeed } from "@/components/ui/expandable-job-card";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
@@ -48,6 +49,7 @@ type HelperHomeDashboardProps = {
     jobTitle: string;
     bio: string | null;
     firstJobCompletedAt?: string | null;
+    completedJobsCount?: number;
     subscriptionStatus?: string;
     subscriptionPaidUntil?: string | null;
   } | null;
@@ -432,6 +434,7 @@ export function HelperHomeDashboard({
             {/* Subscription Gate Banner (if applicable) */}
             <HelperSubscriptionBanner
               firstJobCompletedAt={helper?.firstJobCompletedAt ?? null}
+              completedJobsCount={helper?.completedJobsCount}
               subscriptionStatus={helper?.subscriptionStatus ?? "none"}
               subscriptionPaidUntil={helper?.subscriptionPaidUntil ?? null}
               helperId={helper?.id}
@@ -660,6 +663,18 @@ export function HelperHomeDashboard({
                       </form>
                     )}
                   </div>
+
+                  {/* On-Site Cash Confirmation & 4-Point No-Show Shield */}
+                  <NoShowShieldPanel
+                    bookingId={primaryActiveJob.bookingId}
+                    cashBalanceRands={(
+                      Number(
+                        BigInt(primaryActiveJob.payPerHelperCents || 0) +
+                          BigInt(primaryActiveJob.transportPerHelperCents || 0),
+                      ) / 100
+                    ).toFixed(0)}
+                    hasInAppMessage={chatMessages.some((m) => m.sender_role === "helper")}
+                  />
 
                   {/* Realtime Job Room Chat */}
                   <div className="space-y-3 pt-2">

@@ -467,6 +467,21 @@ export async function issuePhaseACheckInCode(client: Db, hostId: string, input: 
 }
 
 export async function confirmPhaseABooking(client: Db, actorId: string, role: "host" | "helper", input: ConfirmBookingInput): Promise<Result<{ confirmed: true }>> {
+  if (role === "helper" && typeof client.from === "function") {
+    const { data: bookingPayment } = await client
+      .from("phase_a_bookings")
+      .select("payment_status, cash_balance_due_cents, cash_confirmed_by_helper_at")
+      .eq("id", input.bookingId)
+      .maybeSingle();
+    if (
+      bookingPayment?.payment_status === "paid" &&
+      Number(bookingPayment.cash_balance_due_cents ?? 0) > 0 &&
+      !bookingPayment.cash_confirmed_by_helper_at
+    ) {
+      return fail("conflict", "Confirm cash received from the host before completing the job.");
+    }
+  }
+
   const { data, error } = await client.rpc("confirm_phase_a_booking", {
     p_actor_id: actorId,
     p_actor_role: role,
@@ -476,6 +491,37 @@ export async function confirmPhaseABooking(client: Db, actorId: string, role: "h
   if (error?.code === "42501") return fail("forbidden", "Only a booking participant can confirm it.");
   if (error?.code === "P0001") return fail("conflict", "This job is not ready to be confirmed.");
   if (error || data !== true) return fail("internal_error", "We could not record your confirmation. Try again in a minute.");
+
+  if (typeof client.from === "function") {
+    try {
+      const { data: completedBooking } = await client
+        .from("phase_a_bookings")
+        .select("id, host_id, status, payment_status, cancellation_deposit_cents")
+        .eq("id", input.bookingId)
+        .maybeSingle();
+      if (
+        completedBooking?.status === "completed" &&
+        completedBooking.payment_status === "paid" &&
+        Number(completedBooking.cancellation_deposit_cents ?? 0) > 0
+      ) {
+        await client.from("host_wallet_credits").upsert(
+          {
+            host_id: completedBooking.host_id,
+            booking_id: completedBooking.id,
+            amount_cents: Number(completedBooking.cancellation_deposit_cents),
+            kind: "deposit_return",
+            status: "available",
+            description: "R100 commitment deposit returned upon job completion",
+            idempotency_key: `deposit_return:${completedBooking.id}`,
+          },
+          { onConflict: "idempotency_key", ignoreDuplicates: true },
+        );
+      }
+    } catch {
+      // Non-blocking wallet return
+    }
+  }
+
   return ok({ confirmed: true });
 }
 
@@ -489,6 +535,51 @@ export async function handlePhaseANoShow(client: Db, hostId: string, input: NoSh
   if (error?.code === "42501") return fail("forbidden", "Only the host can report a no-show.");
   if (error?.code === "P0001") return fail("conflict", "This helper cannot be marked as a no-show now.");
   if (error || typeof data !== "string") return fail("internal_error", "We could not record the no-show. Try again in a minute.");
+
+  if (typeof client.from === "function") {
+    try {
+      const { data: booking } = await client
+        .from("phase_a_bookings")
+        .select("id, host_id, payment_status, yoco_payment_id, upfront_paid_cents")
+        .eq("id", input.bookingId)
+        .maybeSingle();
+
+      if (booking?.payment_status === "paid" && Number(booking.upfront_paid_cents ?? 0) > 0) {
+        const { refundYocoPayment, HELPER_NO_SHOW_BONUS_CENTS } = await import("@/server/services/yoco-checkout");
+        if (booking.yoco_payment_id) {
+          await refundYocoPayment({
+            paymentId: booking.yoco_payment_id,
+            amountCents: Number(booking.upfront_paid_cents),
+          });
+        }
+        await client.from("host_wallet_credits").upsert(
+          {
+            host_id: booking.host_id,
+            booking_id: booking.id,
+            amount_cents: HELPER_NO_SHOW_BONUS_CENTS,
+            kind: "no_show_bonus",
+            status: "available",
+            description: "R25 goodwill credit for helper no-show",
+            idempotency_key: `helper_no_show_bonus:${booking.id}`,
+          },
+          { onConflict: "idempotency_key", ignoreDuplicates: true },
+        );
+        await client
+          .from("phase_a_bookings")
+          .update({ payment_status: "refunded", updated_at: new Date().toISOString() })
+          .eq("id", booking.id);
+      }
+
+      // 7-day suspension for helper no-show
+      await client
+        .from("helper_details")
+        .update({ status: "suspended", updated_at: new Date().toISOString() })
+        .eq("user_id", input.helperId);
+    } catch {
+      // Non-blocking refund/suspension follow-up
+    }
+  }
+
   return ok({ reopened: true });
 }
 
@@ -508,12 +599,12 @@ export async function resolvePhaseANoShowSlot(client: Db, hostId: string, input:
 
 export async function acceptPhaseABooking(client: Db, helperId: string, bookingId: string, slot: number): Promise<Result<{ assignmentId: string }>> {
   const [{ data: helper, error: helperError }, { data: profile }] = await Promise.all([
-    client.from("helper_details").select("first_job_completed_at, subscription_status, subscription_paid_until, status").eq("user_id", helperId).maybeSingle(),
+    client.from("helper_details").select("first_job_completed_at, completed_jobs_count, subscription_status, subscription_paid_until, status").eq("user_id", helperId).maybeSingle(),
     client.from("profiles").select("verification_status").eq("id", helperId).maybeSingle(),
   ]);
   if (helperError || !helper || helper.status !== "approved") return fail("forbidden", "This job is not available to you.");
   if (profile?.verification_status === "unverified") return fail("forbidden", "Please complete identity verification with your SA ID before accepting jobs.");
-  if (!canAcceptJob({ firstJobCompletedAt: helper.first_job_completed_at, subscriptionStatus: helper.subscription_status, paidUntil: helper.subscription_paid_until ? new Date(helper.subscription_paid_until) : null, now: new Date() })) return fail("subscription_required", "A current subscription is needed before you accept later jobs.");
+  if (!canAcceptJob({ firstJobCompletedAt: helper.first_job_completed_at, completedJobsCount: helper.completed_jobs_count ?? 0, subscriptionStatus: helper.subscription_status, paidUntil: helper.subscription_paid_until ? new Date(helper.subscription_paid_until) : null, now: new Date() })) return fail("subscription_required", "Your 2 free introductory jobs are complete. Activate your R60/month subscription to accept more jobs.");
   const { data: graceConfig } = await client.from("app_config").select("value").eq("key", "confirm_grace_hours").maybeSingle();
   const graceHours = Number(graceConfig?.value);
   if (!Number.isInteger(graceHours) || graceHours < 1) return fail("internal_error", "We could not check your previous jobs. Try again in a minute.");
@@ -803,21 +894,87 @@ export async function cancelPhaseABookingByHost(
 ): Promise<Result<{ cancelled: boolean }>> {
   const { data: booking, error: bookingError } = await client
     .from("phase_a_bookings")
-    .select("id, host_id, status")
+    .select("id, host_id, status, start_at, payment_status, yoco_payment_id, platform_fee_cents, cancellation_deposit_cents, upfront_paid_cents")
     .eq("id", input.bookingId)
     .eq("host_id", hostId)
     .maybeSingle();
 
   if (bookingError || !booking) return fail("not_found", "We could not find that booking.");
 
-  if (booking.status !== "open" && booking.status !== "assigned") {
+  if (booking.status !== "pending_payment" && booking.status !== "open" && booking.status !== "assigned") {
     return fail("conflict", "This booking cannot be cancelled in its current state.");
+  }
+
+  const { data: activeAssignments } = await client
+    .from("booking_assignments")
+    .select("helper_id")
+    .eq("booking_id", input.bookingId)
+    .eq("status", "accepted");
+
+  const assignedHelperIds = (activeAssignments ?? [])
+    .map((a: { helper_id?: string }) => a.helper_id)
+    .filter((id: unknown): id is string => typeof id === "string");
+
+  let nextPaymentStatus: string = booking.payment_status ?? "unpaid";
+
+  if (booking.payment_status === "paid") {
+    const { determineSplitCancellationOutcome, refundYocoPayment } = await import("@/server/services/yoco-checkout");
+    const outcome = determineSplitCancellationOutcome({
+      startAt: new Date(booking.start_at),
+      cancelledAt: new Date(),
+      hasAssignedHelper: assignedHelperIds.length > 0,
+      platformFeeCents: Number(booking.platform_fee_cents ?? 0),
+      cancellationDepositCents: Number(booking.cancellation_deposit_cents ?? 10000),
+      upfrontPaidCents: Number(booking.upfront_paid_cents ?? 0),
+    });
+
+    if (outcome.outcome === "full_refund" && outcome.refundToHostCents > 0) {
+      let refundedViaYoco = false;
+      if (booking.yoco_payment_id) {
+        const res = await refundYocoPayment({
+          paymentId: booking.yoco_payment_id,
+          amountCents: outcome.refundToHostCents,
+        });
+        refundedViaYoco = res.ok && res.data.refunded;
+      }
+      if (!refundedViaYoco) {
+        await client.from("host_wallet_credits").upsert(
+          {
+            host_id: hostId,
+            booking_id: booking.id,
+            amount_cents: outcome.refundToHostCents,
+            kind: "deposit_return",
+            status: "available",
+            description: "Full upfront commitment refund (>1h before start)",
+            idempotency_key: `cancel_refund:${booking.id}`,
+          },
+          { onConflict: "idempotency_key", ignoreDuplicates: true },
+        );
+      }
+      nextPaymentStatus = "refunded";
+    } else if (outcome.outcome === "late_cancel_forfeit" && outcome.helperCompensationCents > 0) {
+      for (const helperId of assignedHelperIds) {
+        await client.from("helper_ledger_entries").upsert(
+          {
+            helper_id: helperId,
+            booking_id: booking.id,
+            amount_cents: outcome.helperCompensationCents,
+            kind: "late_cancellation_compensation",
+            status: "credited",
+            description: "R100 late host cancellation compensation",
+            idempotency_key: `late_cancel_comp:${booking.id}:${helperId}`,
+          },
+          { onConflict: "idempotency_key", ignoreDuplicates: true },
+        );
+      }
+      nextPaymentStatus = "partially_refunded";
+    }
   }
 
   // Update booking status to cancelled
   const { error: updateError } = await client
     .from("phase_a_bookings")
-    .update({ status: "cancelled", updated_at: new Date().toISOString() })
+    .update({ status: "cancelled", payment_status: nextPaymentStatus, updated_at: new Date().toISOString() })
     .eq("id", input.bookingId);
 
   if (updateError) return fail("internal_error", "Failed to cancel booking. Try again.");

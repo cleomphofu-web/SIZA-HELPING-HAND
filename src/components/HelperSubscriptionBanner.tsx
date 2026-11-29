@@ -14,6 +14,7 @@ import {
 
 type HelperSubscriptionBannerProps = {
   firstJobCompletedAt: string | null;
+  completedJobsCount?: number;
   subscriptionStatus: string;
   subscriptionPaidUntil: string | null;
   helperId?: string;
@@ -23,6 +24,7 @@ type HelperSubscriptionBannerProps = {
 
 export function HelperSubscriptionBanner({
   firstJobCompletedAt,
+  completedJobsCount,
   subscriptionStatus,
   subscriptionPaidUntil,
   helperId,
@@ -43,7 +45,10 @@ export function HelperSubscriptionBanner({
     ? `SUB-${cleanPhone.slice(-9)}`
     : "SIZA-HELPER";
 
-  const isPastFirstJob = Boolean(firstJobCompletedAt);
+  const isPastFreeJobs =
+    typeof completedJobsCount === "number"
+      ? completedJobsCount >= 2
+      : Boolean(firstJobCompletedAt);
   const [currentTime] = useState(() => Date.now());
   const paidUntilTime = subscriptionPaidUntil ? new Date(subscriptionPaidUntil).getTime() : 0;
   const isActive = subscriptionStatus === "active" && paidUntilTime > currentTime;
@@ -102,12 +107,13 @@ export function HelperSubscriptionBanner({
 
   // Pre-filled WhatsApp message for support
   const whatsappText = encodeURIComponent(
-    `Hi siZa Admin, I need help with my R120 helper subscription. My reference is ${uniqueReference}${cleanPhone ? ` (Phone: ${cleanPhone})` : ""}.`
+    `Hi siZa Admin, I need help with my R60 helper subscription. My reference is ${uniqueReference}${cleanPhone ? ` (Phone: ${cleanPhone})` : ""}.`
   );
   const whatsappLink = `https://wa.me/27683570176?text=${whatsappText}`;
 
-  // STATE 1: Before First Job Completed (Free introductory job)
-  if (!isPastFirstJob) {
+  // STATE 1: First 2 Jobs Free (Introductory period)
+  if (!isPastFreeJobs) {
+    const remainingFree = typeof completedJobsCount === "number" ? Math.max(1, 2 - completedJobsCount) : 2;
     return (
       <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-950 flex items-start gap-3.5 shadow-xs">
         <div className="size-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -115,13 +121,13 @@ export function HelperSubscriptionBanner({
         </div>
         <div className="space-y-1 text-xs">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-sm text-emerald-900">Your First Job is 100% Free</span>
+            <span className="font-bold text-sm text-emerald-900">Your First 2 Jobs are 100% Free</span>
             <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
-              Introductory Free Job
+              {remainingFree} Free {remainingFree === 1 ? "Job" : "Jobs"} Left
             </span>
           </div>
           <p className="text-emerald-800 leading-relaxed">
-            As a newly approved helper, your first completed job has zero platform fees. You receive 100% of your earnings directly from the host. Only after your first successful job do you subscribe to see more jobs.
+            As a newly approved helper, your first 2 completed jobs have zero platform fees. You receive 100% of your earnings directly from the host. After 2 completed jobs, activate your R60/month plan to keep receiving jobs.
           </p>
         </div>
       </div>
@@ -205,17 +211,17 @@ export function HelperSubscriptionBanner({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-900 text-[11px] font-bold uppercase tracking-wider">
-              Introductory Free Job Completed
+              2 Free Jobs Completed
             </span>
             <span className="px-2 py-0.5 rounded-full bg-black text-white text-[11px] font-mono font-bold">
-              Fixed Fee: R120 / Month
+              Fixed Fee: R60 / Month
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight">
             Activate Your Monthly Helper Plan
           </h2>
           <p className="text-xs sm:text-sm text-neutral-700 leading-relaxed max-w-2xl">
-            You completed your free first job! In accordance with the siZa Fair Rotation policy, your introductory job is finished. To unlock new available jobs in your suburbs and keep receiving rotation offers, activate your helper plan for a fixed fee of <strong>R120 for 30 days</strong>.
+            You completed your 2 free introductory jobs! In accordance with the siZa Fair Rotation policy, to unlock new available jobs in your suburbs and keep receiving rotation offers, activate your helper plan for a fixed fee of <strong>R60 for 30 days</strong>.
           </p>
         </div>
       </div>
@@ -331,11 +337,11 @@ function PaymentGuideSection({
                 Step 02
               </span>
               <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                R120 Fixed Fee
+                R60 Fixed Fee
               </span>
             </div>
             <h4 className="text-xs font-bold text-neutral-900">
-              Pay R120 on Yoco
+              Pay R60 on Yoco
             </h4>
             <p className="text-[11px] text-neutral-600 leading-relaxed">
               Opens our secure Yoco checkout. Pay using your Debit Card, Credit Card, or Capitec Pay.
@@ -349,7 +355,7 @@ function PaymentGuideSection({
               rel="noopener noreferrer"
               className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer"
             >
-              <span>Open Yoco & Pay R120</span>
+              <span>Open Yoco & Pay R60</span>
               <ExternalLink className="size-3.5" />
             </a>
           </div>

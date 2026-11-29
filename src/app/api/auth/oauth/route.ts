@@ -17,13 +17,13 @@ export async function GET(request: NextRequest) {
       const { searchParams } = new URL(request.url);
       const provider = searchParams.get("provider") || "google";
       const role = searchParams.get("role") || "host";
-      if (provider !== "google") {
+      if (provider !== "google" && provider !== "apple") {
         return { url: `${siteOrigin}/login?error=unsupported_provider` };
       }
       try {
         const supabase = await createSupabaseServerClient();
         const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
+          provider,
           options: {
             redirectTo: `${siteOrigin}/api/auth/callback?role=${encodeURIComponent(role)}`,
           },

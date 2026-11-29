@@ -31,3 +31,7 @@ This is a dated, append-only log of owner directives, architecture determination
   - *Known Risk:* Components could conceal subtle effect cleanup bugs or memory leaks not surfaced in single-render lifecycles. To be re-enabled and audited after the pilot.
 - **Reasoning for CSP:** The current CSP allows `'unsafe-inline'` styles and scripts to support existing component styles, Cloudflare Turnstile, and theme management scripts without custom nonce plumbing.
   - *Known Risk:* Allowing `'unsafe-inline'` scripts reduces defense-in-depth against cross-site scripting (XSS). To be migrated to a strict nonce-based or hash-based CSP after the pilot once infrastructure stabilizes.
+
+### 2026-11-28: Split-Fee Yoco Commitment Checkout, R100 No-Show Shield & Helper R60/Month
+- **Decision:** Owner authorized live Yoco split-fee commitment checkout (15% platform fee + R100 refundable host commitment deposit paid upfront via Yoco; 100% helper wage + transport paid in cash on-site), `host_wallet_credits`, `helper_ledger_entries`, 4-point objective no-show shield (100m geofence, 15-min countdown, in-app contact, live camera photo), "First 2 jobs free, then R60/month" helper subscription, and Sign in with Apple.
+- **Enforcement:** Bookings remain in `pending_payment` until Yoco webhook confirms `payment.succeeded`; Svix/HMAC signature verified against `YOCO_WEBHOOK_SECRET`; all ledger and wallet entries use `idempotency_key` and integer cents.

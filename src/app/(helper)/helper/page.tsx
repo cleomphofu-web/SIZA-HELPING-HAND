@@ -25,7 +25,7 @@ export default async function HelperAppPage() {
       .maybeSingle(),
     supabase
       .from("helper_details")
-      .select("status, decline_reason, suburbs, services, job_title, bio, first_job_completed_at, subscription_status, subscription_paid_until")
+      .select("status, decline_reason, suburbs, services, job_title, bio, first_job_completed_at, completed_jobs_count, subscription_status, subscription_paid_until")
       .eq("user_id", actor.userId)
       .maybeSingle(),
   ]);
@@ -99,6 +99,7 @@ export default async function HelperAppPage() {
         jobTitle: helperDetails.job_title,
         bio: helperDetails.bio,
         firstJobCompletedAt: helperDetails.first_job_completed_at,
+        completedJobsCount: helperDetails.completed_jobs_count ?? 0,
         subscriptionStatus: helperDetails.subscription_status,
         subscriptionPaidUntil: helperDetails.subscription_paid_until,
       }

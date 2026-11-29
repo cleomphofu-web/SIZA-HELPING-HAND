@@ -143,7 +143,7 @@ describe("Fixed Components - Task 2 Verifications", () => {
       expect(html).toContain("Nearby");
       expect(html).toContain("Active");
       expect(html).toContain("Earnings");
-      expect(html).toContain("Introductory Free Job");
+      expect(html).toContain("Your First 2 Jobs are 100% Free");
     });
   });
 });

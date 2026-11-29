@@ -1,7 +1,19 @@
 export type SubscriptionStatus = "none" | "active" | "lapsed";
 
-export function canAcceptJob(input: { firstJobCompletedAt: string | null; subscriptionStatus: SubscriptionStatus; paidUntil: Date | null; now: Date }): boolean {
-  if (input.firstJobCompletedAt === null) return true;
+export const FREE_JOBS_LIMIT = 2;
+
+export function canAcceptJob(input: {
+  firstJobCompletedAt: string | null;
+  completedJobsCount?: number;
+  subscriptionStatus: SubscriptionStatus;
+  paidUntil: Date | null;
+  now: Date;
+}): boolean {
+  if (typeof input.completedJobsCount === "number") {
+    if (input.completedJobsCount < FREE_JOBS_LIMIT) return true;
+  } else if (input.firstJobCompletedAt === null) {
+    return true;
+  }
   return input.subscriptionStatus === "active" && input.paidUntil !== null && input.paidUntil > input.now;
 }
 

@@ -20,6 +20,9 @@ const envSchema = z.object({
   TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
   PHASE_B_ENABLED: z.string().optional(),
+  YOCO_SECRET_KEY: z.string().min(1).optional(),
+  YOCO_WEBHOOK_SECRET: z.string().min(1).optional(),
+  NEXT_PUBLIC_YOCO_PAYMENT_LINK_URL: z.string().url().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
