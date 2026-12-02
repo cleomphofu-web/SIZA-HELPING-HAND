@@ -177,7 +177,10 @@ export const phaseABookingSchema = z.object({
 });
 
 export const acceptBookingSchema = z.object({ bookingId: z.string().uuid(), slot: z.coerce.number().int().min(1).max(4) }).strict();
-export const checkInSchema = z.object({ bookingId: z.string().uuid(), code: z.string().regex(/^\d{6}$/) }).strict();
+export const checkInSchema = z.object({
+  bookingId: z.string().uuid(),
+  code: z.string().transform((v) => v.replace(/\s+/g, "")).pipe(z.string().regex(/^\d{6}$/)),
+}).strict();
 export const checkInCodeRequestSchema = z.object({ bookingId: z.string().uuid() }).strict();
 export const confirmBookingSchema = z.object({ bookingId: z.string().uuid() }).strict();
 export const noShowSchema = z.object({ bookingId: z.string().uuid(), helperId: z.string().uuid() }).strict();

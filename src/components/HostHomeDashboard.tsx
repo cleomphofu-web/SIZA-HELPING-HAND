@@ -13,6 +13,7 @@ import {
   Home as HomeIcon,
   CheckCircle2,
   HelpCircle,
+  LogOut,
 } from "lucide-react";
 import { FirstTimeAppGuide } from "@/components/onboarding/FirstTimeAppGuide";
 import { t } from "@/content/t";
@@ -100,6 +101,17 @@ export function HostHomeDashboard({ requests, loadFailed, userId }: Props) {
             >
               {t("host.profile.title")}
             </Link>
+            <form action="/api/auth/logout" method="post">
+              <button
+                type="submit"
+                aria-label="Log out"
+                title="Log out"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-300 hover:text-white transition-colors px-2.5 py-1.5 rounded-lg hover:bg-white/10 cursor-pointer"
+              >
+                <LogOut className="size-3.5" />
+                <span className="hidden sm:inline">Log out</span>
+              </button>
+            </form>
             <Badge variant="outline" className="text-white/80 border-white/20 text-[11px] font-medium hidden sm:inline-flex">
               Fair Rotation · First Accept
             </Badge>

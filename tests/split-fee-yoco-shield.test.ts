@@ -15,6 +15,7 @@ import {
   hasGateWaitElapsed,
 } from "@/server/services/no-show-shield";
 import { canAcceptJob } from "@/server/services/subscription";
+import { checkInSchema } from "@/lib/schemas";
 
 describe("Split-Fee Yoco Checkout Math", () => {
   it("calculates 15% platform fee + R100 deposit upfront and 100% cash balance on-site", () => {
@@ -244,5 +245,18 @@ describe("Helper Subscription: First 2 Jobs Free, Then R60/Month", () => {
         now,
       }),
     ).toBe(true);
+  });
+});
+
+describe("Check-In Code Whitespace Normalization", () => {
+  it("normalizes spaces around and inside a 6-digit check-in code", () => {
+    const parsed = checkInSchema.safeParse({
+      bookingId: "00000000-0000-4000-8000-000000000001",
+      code: " 123 456 ",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.code).toBe("123456");
+    }
   });
 });

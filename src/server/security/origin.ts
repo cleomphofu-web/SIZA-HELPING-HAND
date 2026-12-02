@@ -25,13 +25,10 @@ export function sameOriginHeaders(headers: Pick<Headers, "get">): boolean {
  * In production, it defaults strictly to https://siza.co.za to protect against Host header spoofing.
  */
 export function resolveCanonicalSiteOrigin(request?: Request): string {
-  const configured =
-    process.env.APP_BASE_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
-  if (configured) {
+  const explicit = process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL;
+  if (explicit) {
     try {
-      return new URL(configured).origin;
+      return new URL(explicit).origin;
     } catch {
       // Ignore invalid URL formatting
     }
@@ -52,6 +49,20 @@ export function resolveCanonicalSiteOrigin(request?: Request): string {
       }
     } catch {
       // Ignore invalid request URL
+    }
+  }
+
+  const vercelFallback =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : undefined;
+  if (vercelFallback) {
+    try {
+      return new URL(vercelFallback).origin;
+    } catch {
+      // Ignore invalid URL formatting
     }
   }
 

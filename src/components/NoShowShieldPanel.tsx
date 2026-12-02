@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { MapPin, Camera, ShieldAlert, Banknote, CheckCircle2, Loader2 } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 type NoShowShieldPanelProps = {
   bookingId: string;
@@ -13,35 +13,75 @@ type NoShowShieldPanelProps = {
   onCashConfirmed?: () => void;
 };
 
+async function loadImageSource(file: File): Promise<{
+  width: number;
+  height: number;
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
+  cleanup: () => void;
+}> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(file);
+      return {
+        width: bitmap.width,
+        height: bitmap.height,
+        draw: (ctx, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
+        cleanup: () => bitmap.close?.(),
+      };
+    } catch {
+      // Fallback to HTMLImageElement on mobile browsers where createImageBitmap rejects EXIF/HEIC
+    }
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error("Could not decode image"));
+    el.src = objectUrl;
+  });
+
+  return {
+    width: img.naturalWidth || img.width,
+    height: img.naturalHeight || img.height,
+    draw: (ctx, w, h) => ctx.drawImage(img, 0, 0, w, h),
+    cleanup: () => URL.revokeObjectURL(objectUrl),
+  };
+}
+
 /**
  * Compresses an image file in the browser using <canvas>:
  * max width 1024px, JPEG quality 0.7 (< 200KB target).
  */
 async function compressGatePhoto(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = bitmap.width > 1024 ? 1024 / bitmap.width : 1;
-  const targetW = Math.round(bitmap.width * scale);
-  const targetH = Math.round(bitmap.height * scale);
+  const source = await loadImageSource(file);
+  try {
+    const scale = source.width > 1024 ? 1024 / source.width : 1;
+    const targetW = Math.max(1, Math.round(source.width * scale));
+    const targetH = Math.max(1, Math.round(source.height * scale));
 
-  const canvas = document.createElement("canvas");
-  canvas.width = targetW;
-  canvas.height = targetH;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas unavailable");
-  ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D context unavailable");
+    source.draw(ctx, targetW, targetH);
 
-  let quality = 0.7;
-  let blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob((b) => resolve(b), "image/jpeg", quality),
-  );
-  while (blob && blob.size > 200_000 && quality > 0.3) {
-    quality -= 0.1;
-    blob = await new Promise<Blob | null>((resolve) =>
+    let quality = 0.7;
+    let blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob((b) => resolve(b), "image/jpeg", quality),
     );
+    while (blob && blob.size > 200_000 && quality > 0.3) {
+      quality = Number((quality - 0.1).toFixed(1));
+      blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/jpeg", quality),
+      );
+    }
+    if (!blob) throw new Error("Photo compression produced an empty file");
+    return blob;
+  } finally {
+    source.cleanup();
   }
-  if (!blob) throw new Error("Photo compression failed");
-  return blob;
 }
 
 export function NoShowShieldPanel({
@@ -52,6 +92,7 @@ export function NoShowShieldPanel({
   hasInAppMessage,
   onCashConfirmed,
 }: NoShowShieldPanelProps) {
+  const router = useRouter();
   const [cashConfirmed, setCashConfirmed] = useState(initialCashConfirmed);
   const [cashPending, setCashPending] = useState(false);
   const [cashError, setCashError] = useState<string | null>(null);
@@ -77,6 +118,7 @@ export function NoShowShieldPanel({
       if (res.ok && json?.ok) {
         setCashConfirmed(true);
         onCashConfirmed?.();
+        router.refresh();
       } else {
         setCashError(json?.error?.message || "Could not confirm cash receipt.");
       }
@@ -111,6 +153,7 @@ export function NoShowShieldPanel({
           const json = await res.json().catch(() => null);
           if (res.ok && json?.ok) {
             setGateArrivedAt(json.data.gateArrivedAt);
+            router.refresh();
           } else {
             setGateError(json?.error?.message || "Must be within 100m of the property gate.");
           }
@@ -136,35 +179,49 @@ export function NoShowShieldPanel({
 
     try {
       const compressed = await compressGatePhoto(file);
-      const supabase = getSupabaseBrowserClient();
-      if (!supabase) throw new Error("Storage unavailable");
+      const formData = new FormData();
+      formData.append("bookingId", bookingId);
+      formData.append("photo", compressed, "gate-photo.jpg");
 
-      const path = `${bookingId}/${Date.now()}.jpg`;
-      const { error: uploadError } = await supabase.storage
-        .from("no-show-proofs")
-        .upload(path, compressed, { contentType: "image/jpeg", upsert: true });
+      const uploadRes = await fetch("/api/helper/jobs/no-show-photo", {
+        method: "POST",
+        body: formData,
+      });
+      const uploadJson = await uploadRes.json().catch(() => null);
 
-      if (uploadError) throw uploadError;
+      if (!uploadRes.ok || !uploadJson?.ok || !uploadJson.data?.path) {
+        const msg = uploadJson?.error?.message || "Could not upload gate photo.";
+        if (process.env.NODE_ENV !== "production") {
+          console.error("[NoShowShieldPanel] Photo upload error:", uploadJson);
+        }
+        setClaimError(`${msg} Please retake and try again.`);
+        return;
+      }
 
       const res = await fetch("/api/helper/jobs/no-show-claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           bookingId,
-          noShowPhotoUrl: path,
+          noShowPhotoUrl: uploadJson.data.path,
           callAttemptLogged: hasInAppMessage,
         }),
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.ok) {
         setClaimSuccess(true);
+        router.refresh();
       } else {
         setClaimError(json?.error?.message || "No-show claim requirements not yet met.");
       }
-    } catch {
-      setClaimError("Failed to upload compressed gate photo. Please try again.");
+    } catch (err) {
+      if (process.env.NODE_ENV !== "production") {
+        console.error("[NoShowShieldPanel] Gate photo failure:", err);
+      }
+      setClaimError("Could not process or upload your gate photo. Please check your connection and try again.");
     } finally {
       setPhotoUploading(false);
+      e.target.value = "";
     }
   };
 

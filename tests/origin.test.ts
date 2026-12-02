@@ -47,6 +47,15 @@ describe("resolveCanonicalSiteOrigin", () => {
     vi.unstubAllEnvs();
   });
 
+  it("supports vercel.app domains directly from request in production even when VERCEL_URL is a preview deployment", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_BASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_URL", "siza-preview-abc.vercel.app");
+    expect(resolveCanonicalSiteOrigin(new Request("https://siza-henna.vercel.app/api/auth/oauth"))).toBe("https://siza-henna.vercel.app");
+    vi.unstubAllEnvs();
+  });
+
   it("supports vercel.app domains directly from request in production", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("APP_BASE_URL", "");

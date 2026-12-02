@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { HostHomeDashboard } from "@/components/HostHomeDashboard";
+import { HostRealtimeSync } from "@/components/HostRealtimeSync";
 import { requireActor } from "@/server/policies/auth";
 import { getHostBookingSummaries } from "@/server/views/booking-read";
 import type { HostBookingSummary } from "@/server/views/booking-read";
@@ -17,5 +18,10 @@ export default async function HostAppPage() {
   } catch {
     loadFailed = true;
   }
-  return <HostHomeDashboard requests={requests} loadFailed={loadFailed} userId={actor.userId} />;
+  return (
+    <>
+      <HostRealtimeSync userId={actor.userId} />
+      <HostHomeDashboard requests={requests} loadFailed={loadFailed} userId={actor.userId} />
+    </>
+  );
 }

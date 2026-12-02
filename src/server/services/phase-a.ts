@@ -714,13 +714,41 @@ export async function createPhaseAReport(client: Db, reporterId: string, input: 
 }
 
 export async function checkInPhaseABooking(client: Db, helperId: string, input: CheckInInput): Promise<Result<{ checkedIn: boolean }>> {
-  const { data: assignment, error } = await client.from("booking_assignments").select("id, booking_id, booking:phase_a_bookings(check_in_code_hash, check_in_code_expires_at)").eq("booking_id", input.bookingId).eq("helper_id", helperId).eq("status", "accepted").maybeSingle();
-  if (error || !assignment) return fail("not_found", "This check-in is not available.");
+  const normalizedCode = input.code.replace(/\D/g, "");
+  const { data: assignment, error } = await client
+    .from("booking_assignments")
+    .select("id, booking_id, status, booking:phase_a_bookings(status, check_in_code_hash, check_in_code_expires_at, code_locked_until)")
+    .eq("booking_id", input.bookingId)
+    .eq("helper_id", helperId)
+    .maybeSingle();
+
+  if (error) return fail("internal_error", "We could not verify your assignment. Try again.");
+  if (!assignment) return fail("forbidden", "You are not assigned to this booking.");
+  if (assignment.status !== "accepted") {
+    return fail("conflict", "This job assignment is no longer active for check-in.");
+  }
+
   const booking = Array.isArray(assignment.booking) ? assignment.booking[0] : assignment.booking;
-  const hash = booking?.check_in_code_hash;
-  if (typeof hash !== "string") return fail("conflict", "The host has not received a check-in code yet.");
-  const matches = verifyCheckInCode(input.code, hash, env.ID_ENCRYPTION_KEY);
+  if (!booking) return fail("not_found", "Booking details could not be found.");
+
+  if (booking.status !== "assigned" && booking.status !== "in_progress") {
+    return fail("conflict", `Cannot check in while booking is ${String(booking.status)}.`);
+  }
+
+  const hash = booking.check_in_code_hash;
+  if (typeof hash !== "string") {
+    return fail("conflict", "The host has not generated a check-in code yet.");
+  }
+
   const now = new Date();
+  if (booking.check_in_code_expires_at && Date.parse(booking.check_in_code_expires_at) <= now.getTime()) {
+    return fail("conflict", "This check-in code has expired. Ask the host to generate a new code.");
+  }
+  if (booking.code_locked_until && Date.parse(booking.code_locked_until) > now.getTime()) {
+    return fail("locked", "Too many incorrect attempts. Wait before trying again.");
+  }
+
+  const matches = verifyCheckInCode(normalizedCode, hash, env.ID_ENCRYPTION_KEY);
   const { data: rawAttempt, error: attemptError } = await client.rpc("check_in_phase_a_booking", {
     p_booking_id: input.bookingId,
     p_helper_id: helperId,
@@ -733,7 +761,7 @@ export async function checkInPhaseABooking(client: Db, helperId: string, input: 
     const activeLock = attempt.locked_until !== null && Date.parse(attempt.locked_until) > now.getTime();
     return activeLock
       ? fail("locked", "Too many incorrect attempts. Wait before trying again.")
-      : fail("conflict", "That code was not accepted. Check the code and try again.");
+      : fail("conflict", "Incorrect 6-digit check-in code. Please double-check with the host.");
   }
   return ok({ checkedIn: true });
 }
